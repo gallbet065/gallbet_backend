@@ -1,4 +1,5 @@
 const { verifyAccessToken } = require('../utils/jwt');
+const User = require('../models/user/user.model');
 const { body, param, query, validationResult } = require('express-validator');
 
 // ============================================
@@ -56,7 +57,7 @@ const authenticate = (req, res, next) => {
 // 2. AUTHORIZATION - Check Role Dynamically
 // ============================================
 const authorize = (allowedRoles) => {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     console.log('🔐 ===== AUTHORIZATION =====');
     console.log('🎭 Required roles:', allowedRoles);
     console.log('👤 User role:', req.user?.role);
@@ -70,12 +71,27 @@ const authorize = (allowedRoles) => {
 
     const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
 
-    if (!roles.includes(req.user.role)) {
-      console.log('❌ Access denied for role:', req.user.role);
-      return res.status(403).json({
-        success: false,
-        message: `Access denied. Required roles: ${roles.join(', ')}`
+    try {
+      const currentUser = await User.findByPk(req.user.id, {
+        attributes: ['id', 'role'],
       });
+      if (!currentUser) {
+        return res.status(401).json({
+          success: false,
+          message: 'User account not found',
+        });
+      }
+
+      req.user.role = currentUser.role;
+      if (!roles.includes(currentUser.role)) {
+        console.log('❌ Access denied for role:', currentUser.role);
+        return res.status(403).json({
+          success: false,
+          message: `Access denied. Required roles: ${roles.join(', ')}`
+        });
+      }
+    } catch (error) {
+      return next(error);
     }
 
     console.log('✅ Access granted');

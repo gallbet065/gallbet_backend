@@ -186,6 +186,17 @@ const deleteUser = async (identifier, usePhone = false) => {
   return true;
 };
 
+const updateRole = async (id, role) => {
+  const user = await User.findByPk(id);
+  if (!user) return null;
+
+  user.role = role;
+  await user.save();
+  return user;
+};
+
+const countAdmins = async () => User.count({ where: { role: 'ADMIN' } });
+
 // Broadcast - user_ids zote za watumiaji (ADMIN/USER)
 const findAllUserIds = async () => {
   return await User.findAll({
@@ -221,6 +232,8 @@ module.exports = {
   adminAddBalance,
   adminDeductBalance,
   deleteUser,
+  updateRole,
+  countAdmins,
   getBalance,
   findAllUserIds,
   countUsers,

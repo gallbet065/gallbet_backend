@@ -105,10 +105,35 @@ const deleteUser = async (userId) => {
   });
 };
 
+const updateUserRole = async (userId, role, actingAdminId) => {
+  if (!['USER', 'ADMIN'].includes(role)) {
+    throw new CustomExceptions("Invalid role - use 'USER' or 'ADMIN'", 400);
+  }
+  if (String(userId) === String(actingAdminId) && role !== 'ADMIN') {
+    throw new CustomExceptions('You cannot remove your own admin role', 400);
+  }
+
+  const user = await userRepository.findById(userId);
+  if (!user) {
+    throw new CustomExceptions('User not found', 404);
+  }
+  if (user.role === 'ADMIN' && role === 'USER' && await userRepository.countAdmins() <= 1) {
+    throw new CustomExceptions('At least one admin account must remain', 409);
+  }
+
+  const updated = await userRepository.updateRole(userId, role);
+  return responseBuilder.success({
+    status: 200,
+    message: `User role updated to ${role}`,
+    data: safeUser(updated),
+  });
+};
+
 module.exports = {
   getUsers,
   getUserById,
   getUserByPhone,
   adjustBalance,
-  deleteUser
+  deleteUser,
+  updateUserRole
 };

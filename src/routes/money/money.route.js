@@ -43,6 +43,7 @@ router.post('/deposit/gateway/keys', authenticate, authorize(['ADMIN']), moneyCo
 router.post('/deposit/palmpesa', authenticate, moneyController.depositViaPalmPesa);
 
 // ============ WITHDRAW ============
+router.get('/withdraw/activation', authenticate, moneyController.getWithdrawActivationStatus);
 router.post('/withdraw', authenticate, moneyController.withdraw);
 router.get('/withdraw/my', authenticate, moneyController.getMyWithdrawRequests);
 

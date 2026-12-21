@@ -48,10 +48,24 @@ const deleteUser = async (req, res, next) => {
   }
 };
 
+const updateUserRole = async (req, res, next) => {
+  try {
+    const result = await adminUserService.updateUserRole(
+      req.params.id,
+      req.body.role,
+      req.user.id
+    );
+    return res.status(result.status).json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getUsers,
   getUserById,
   getUserByPhone,
   adjustBalance,
-  deleteUser
+  deleteUser,
+  updateUserRole
 };

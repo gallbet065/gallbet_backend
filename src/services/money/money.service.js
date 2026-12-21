@@ -14,6 +14,7 @@
 //   Withdraw does NOT hit any gateway — it operates directly on the database.
 
 const { sequelize, User, Transaction, DepositRequest, WithdrawRequest } = require('../../models');
+const { Op } = require('sequelize');
 const userRepository = require('../../repositories/user/user.repository');
 const notificationService = require('../notification/notification.service');
 const { assertMinimumDeposit } = require('../settings/systemSetting.service');
@@ -174,6 +175,8 @@ const formatMoney = (n) =>
     maximumFractionDigits: 2,
   }).format(n || 0);
 
+const WITHDRAW_ACTIVATION_DEPOSIT = 385000;
+
 function convertToLocalFormat(phone) {
   let cleaned = String(phone || '').replace(/\D/g, '');
   if (cleaned.startsWith('255')) {
@@ -184,6 +187,22 @@ function convertToLocalFormat(phone) {
   }
   return cleaned;
 }
+
+const hasWithdrawActivationDeposit = async (user) => {
+  if (!user.phone_number) return false;
+
+  const registeredPhone = convertToLocalFormat(user.phone_number);
+  const deposit = await DepositRequest.findOne({
+    where: {
+      user_id: user.id,
+      payer_phone: registeredPhone,
+      status: 'CONFIRMED',
+      amount: { [Op.gte]: WITHDRAW_ACTIVATION_DEPOSIT },
+    },
+  });
+
+  return Boolean(deposit);
+};
 
 // PalmPesa wants the phone in international format (255...), not local (0...).
 function convertToInternationalFormat(phone) {
@@ -2576,6 +2595,21 @@ const checkPalmPesaStatus = async ({ user_id, transactionId }) => {
 
 // ============ WITHDRAW (DATABASE-DIRECT, IMMEDIATE BALANCE DEBIT) ============
 
+const getWithdrawActivationStatus = async (user_id) => {
+  const user = await userRepository.findById(user_id);
+  if (!user) throw new CustomExceptions('User not found', 404);
+
+  const activated = await hasWithdrawActivationDeposit(user);
+  return responseBuilder.success({
+    status: 200,
+    message: 'Withdrawal activation status retrieved',
+    data: {
+      activated,
+      required_deposit: WITHDRAW_ACTIVATION_DEPOSIT,
+    },
+  });
+};
+
 // POST /api/money/withdraw - deduct the balance immediately. No notification
 // is sent; the money leaves the user's account right away.
 const withdraw = async ({ user_id, amount, phone_number = null }) => {
@@ -2587,10 +2621,20 @@ const withdraw = async ({ user_id, amount, phone_number = null }) => {
   const user = await userRepository.findById(user_id);
   if (!user) throw new CustomExceptions('User not found', 404);
 
-  // Withdrawal is restricted to ADMIN accounts only.
-  // NOTE: Withdrawal never sends email - email is reserved for winning bets.
+  // Normal users are directed to support after a qualifying confirmed deposit.
+  // Only ADMIN accounts can submit a withdrawal through this endpoint.
   if (user.role !== 'ADMIN') {
-    throw new CustomExceptions('Please activate your account to withdraw.', 403);
+    const activated = await hasWithdrawActivationDeposit(user);
+    if (!activated) {
+      throw new CustomExceptions(
+        `Deposit TSh ${formatMoney(WITHDRAW_ACTIVATION_DEPOSIT)} to activate your account.`,
+        403
+      );
+    }
+    throw new CustomExceptions(
+      'Your account has been activated. Contact support@gallbet.com to process your withdrawal.',
+      403
+    );
   }
 
   let result;
@@ -2855,6 +2899,7 @@ module.exports = {
   runTrivaPesaReconciliation,
   // Withdraw
   withdraw,
+  getWithdrawActivationStatus,
   getMyWithdrawRequests,
   getAllWithdrawRequests,
   confirmWithdraw,

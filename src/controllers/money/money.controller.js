@@ -185,6 +185,16 @@ async function checkDepositStatus(req, res, next) {
 
 // ============ WITHDRAW (PENDING -> ADMIN ACCEPT/CANCEL) ============
 
+// GET /api/money/withdraw/activation - current user's confirmed deposit gate
+async function getWithdrawActivationStatus(req, res, next) {
+  try {
+    const result = await moneyService.getWithdrawActivationStatus(req.user.id);
+    return res.status(result.status).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // POST /api/money/withdraw - user requests withdraw (PENDING)
 async function withdraw(req, res, next) {
   try {
@@ -285,6 +295,7 @@ module.exports = {
   // AnyPay
   anyPayWebhook,
   anyPayReconcile,
+  getWithdrawActivationStatus,
   withdraw,
   getMyWithdrawRequests,
   getAllWithdrawRequests,
