@@ -19,7 +19,7 @@ jobs:
         with:
           switches: -avzr --delete --exclude='.env'
           path: ./
-          remote_path: /var/www/GallBet_backend/
+          remote_path: /var/www/gallbet_backend/
           remote_host: ${{ secrets.SERVER_HOST }}
           remote_user: ${{ secrets.SERVER_USER }}
           remote_key: ${{ secrets.SERVER_SSH_KEY }}
@@ -53,13 +53,13 @@ jobs:
               echo "✅ PM2 iko tayari"
             fi
 
-            cd /var/www/GallBet_backend
+            cd /var/www/gallbet_backend
 
             echo "📦 Installing dependencies..."
             npm install --omit=dev
 
             # Zima instance yoyote ya zamani kabla ya kuanzisha mpya
-            pm2 delete GallBet_backend > /dev/null 2>&1 || true
+            pm2 delete gallbet_backend > /dev/null 2>&1 || true
 
             echo "🚀 Starting app via PM2..."
             # PM2 inaendesha app detached, hivyo SSH session inamalizika mara moja.
