@@ -1939,13 +1939,26 @@ const depositViaTrivaPesa = async ({ user_id, amount, phone_number }) => {
   const localPhone = convertToLocalFormat(phone_number);
   const trivaPhone = convertToInternationalFormat(phone_number);
 
+  // TrivaPesa inahitaji webhook URL ya HTTPS. Tuma callback_url tu kama
+  // BASE_URL ni URL halali ya HTTPS; vinginevyo iache ili TrivaPesa itumie
+  // webhook URL iliyowekwa kwenye dashboard.
+  const publicBaseUrl = String(process.env.BASE_URL || '').trim().replace(/\/+$/, '');
+  const trivaCallbackUrl = /^https:\/\//i.test(publicBaseUrl)
+    ? `${publicBaseUrl}/api/money/trivapesa-webhook`
+    : null;
+  if (!trivaCallbackUrl) {
+    console.warn(
+      `[TRIVAPESA] BASE_URL haipo au si HTTPS ("${process.env.BASE_URL || ''}") — callback_url haitatumwa; webhook ya dashboard itatumika.`
+    );
+  }
+
   const requestData = {
     amount: amountNum,
     currency: 'TZS',
     customer_phone: trivaPhone,
     customer_name: user.phone_number || trivaPhone,
     external_id: transactionId,
-    callback_url: `${process.env.BASE_URL || 'http://localhost:5000'}/api/money/trivapesa-webhook`,
+    ...(trivaCallbackUrl ? { callback_url: trivaCallbackUrl } : {}),
   };
 
   console.log('📤 TrivaPesa Deposit Request:', JSON.stringify(requestData, null, 2));
