@@ -59,6 +59,10 @@ const allowedOrigins = [
     'http://localhost:5174',
     'http://127.0.0.1:5173',
     'http://127.0.0.1:5174',
+    'http://gallbet.com',
+    'http://www.gallbet.com',
+    'https://gallbet.com',
+    'https://www.gallbet.com',
     process.env.FRONTEND_URL
 ].filter(Boolean);
 
